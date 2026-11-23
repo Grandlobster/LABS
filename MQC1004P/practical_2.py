@@ -22,6 +22,7 @@ print(State_1)
 print(qc_1.draw())
 print(" Pauli Z", Statevector.from_instruction(qc_1))
 
-'''# Hadamard Gate 
 qc_x.h(0)
-print(qc_x.draw())'''
+print(qc_x.draw())
+
+
