@@ -1,55 +1,71 @@
 
 import numpy as np
 from qiskit import QuantumCircuit
-from qiskit.quantum_info import DensityMatrix, Kraus, state_fidelity, purity, entropy
+from qiskit.quantum_info import DensityMatrix, Kraus
+from qiskit.quantum_info import state_fidelity, purity, entropy
 
-# Define Identity and Pauli matrices
+# Step 1: Define basic quantum gates
 I = np.array([[1, 0], [0, 1]], dtype=complex)
 X = np.array([[0, 1], [1, 0]], dtype=complex)
 Z = np.array([[1, 0], [0, -1]], dtype=complex)
 
-# Bit Flip Channel
-def bit_flip_channel(p: float) -> Kraus:
-    """E(rho) = (1-p)rho + p XrhoX"""
+
+# Step 2: Create Bit Flip Channel
+def bit_flip(p):
     E0 = np.sqrt(1-p) * I
     E1 = np.sqrt(p) * X
     return Kraus([E0, E1])
 
-# Phase Flip Channel
-def phase_flip_channel(p: float) -> Kraus:
-    """E(rho) = (1-p)rho + p ZrhoZ"""
+
+# Step 3: Create Phase Flip Channel
+def phase_flip(p):
     E0 = np.sqrt(1-p) * I
     E1 = np.sqrt(p) * Z
     return Kraus([E0, E1])
 
-# Amplitude Damping Channel
-def amplitude_damping_channel(gamma: float) -> Kraus:
-    """E(rho) = E0 rho E0† + E1 rho E1†"""
-    E0 = np.array([[1, 0], [0, np.sqrt(1-gamma)]], dtype=complex)
-    E1 = np.array([[0, np.sqrt(gamma)], [0, 0]], dtype=complex)
+
+# Step 4: Create Amplitude Damping Channel
+def amplitude_damping(p):
+    E0 = np.array([[1, 0], [0, np.sqrt(1-p)]], dtype=complex)
+    E1 = np.array([[0, np.sqrt(p)], [0, 0]], dtype=complex)
     return Kraus([E0, E1])
 
-# Create initial quantum state
+
+# Step 5: Prepare initial quantum state
 qc = QuantumCircuit(1)
 qc.h(0)
-rho0 = DensityMatrix.from_instruction(qc)
 
+initial_state = DensityMatrix.from_instruction(qc)
+
+
+# Step 6: Store all noise channels
 channels = {
-    "Bit Flip": bit_flip_channel,
-    "Phase Flip": phase_flip_channel,
-    "Amplitude Damping": amplitude_damping_channel
+    "Bit Flip": bit_flip,
+    "Phase Flip": phase_flip,
+    "Amplitude Damping": amplitude_damping
 }
 
-noise_levels = [0.0, 0.25, 0.5, 0.75, 1.0]
+# Step 7: Different noise probabilities
+noise_levels = [0, 0.25, 0.5, 0.75, 1]
 
-for name, channel_function in channels.items():
+
+# Step 8: Apply noise and calculate results
+for name, channel in channels.items():
+
     print("\n", name, "CHANNEL")
 
     for p in noise_levels:
-        rho_final = rho0.evolve(channel_function(p))
+
+        final_state = initial_state.evolve(channel(p))
 
         print("\nNoise Level:", p)
-        print("Density Matrix:\n", np.round(rho_final.data, 4))
-        print("Fidelity:", round(state_fidelity(rho0, rho_final).real, 4))
-        print("Purity:", round(purity(rho_final).real, 4))
-        print("Von Neumann Entropy:", round(entropy(rho_final, base=2).real, 4))
+        print("Density Matrix:\n", np.round(final_state.data, 4))
+
+        print("Fidelity:",
+              round(state_fidelity(initial_state, final_state).real, 4))
+
+        print("Purity:",
+              round(purity(final_state).real, 4))
+
+        print("Entropy:",
+              round(entropy(final_state, base=2).real, 4))
